@@ -10,7 +10,7 @@ from typing import List, Dict, Generator, Any
 if sys.platform == "win32":
     os.environ["PYTHONIOENCODING"] = "utf-8"
 
-from langchain_core.documents import Document
+from langchain.schema import Document
 
 from config import settings
 from llm_provider import get_llm_provider
