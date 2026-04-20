@@ -8,8 +8,8 @@ import argparse
 import numpy as np
 from typing import List
 
-from langchain_core.documents import Document
-from langchain_text_splitters import RecursiveCharacterTextSplitter
+from langchain.schema import Document
+from langchain.text_splitter import RecursiveCharacterTextSplitter
 
 from config import settings
 from document_loader import load_documents_from_folder
