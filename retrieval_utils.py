@@ -75,26 +75,14 @@ def parse_source_filter_from_query(query: str) -> str:
     return ""
 
 
-def estimate_confidence(docs: List[Dict]) -> Dict:
-    if not docs:
-        return {
-            "score": 0.0,
-            "level": "low",
-            "reason": "没有检索到证据",
-        }
+def detect_possible_conflict(docs: List[Dict]) -> bool:
+    if len(docs) < 2:
+        return False
 
-    rerank_scores = [float(doc.get("_rerank_score", 0.0)) for doc in docs]
-    avg_score = sum(rerank_scores) / len(rerank_scores) if rerank_scores else 0.0
+    sources = [str(doc.get("metadata", {}).get("source_file", "")) for doc in docs]
+    unique_sources = len(set(sources))
 
-    if avg_score >= 1.5:
-        level = "high"
-    elif avg_score >= 0.5:
-        level = "medium"
-    else:
-        level = "low"
-
-    return {
-        "score": round(avg_score, 4),
-        "level": level,
-        "reason": f"基于前{len(docs)}条证据的平均重排分数估计",
-    }
+    scores = [float(doc.get("_rerank_score", 0.0)) for doc in docs[:2]]
+    if unique_sources >= 2 and len(scores) >= 2 and abs(scores[0] - scores[1]) < 0.2:
+        return True
+    return False

@@ -30,22 +30,21 @@ class SimpleVectorStore:
         vectors = self.embedding_model.embed_documents(texts)
         self.vectors.extend(vectors)
         self.documents.extend(docs)
-        print(f"[OK] Added {len(docs)} documents to {self.collection_name}")
+        print(f"[OK] Added {len(docs)} docs to {self.collection_name}")
 
     def save(self):
         os.makedirs(settings.cache_dir, exist_ok=True)
-        vectors_np = np.array(self.vectors)
-        np.savez(self.save_path, vectors=vectors_np)
+        np.savez(self.save_path, vectors=np.array(self.vectors))
 
         docs_path = self.save_path.replace(".npz", ".json")
         with open(docs_path, "w", encoding="utf-8") as f:
             json.dump(
-                [{"page_content": doc.page_content, "metadata": doc.metadata} for doc in self.documents],
+                [{"page_content": d.page_content, "metadata": d.metadata} for d in self.documents],
                 f,
                 ensure_ascii=False,
-                indent=2
+                indent=2,
             )
-        print(f"[OK] Saved {self.collection_name} to {self.save_path}")
+        print(f"[OK] Saved {self.collection_name}")
 
 
 class KnowledgeBuilder:
@@ -57,11 +56,7 @@ class KnowledgeBuilder:
         os.makedirs(settings.cache_dir, exist_ok=True)
         self.parent_cache_path = os.path.join(settings.cache_dir, "parent_docs.jsonl")
 
-    def load_and_split_documents(
-        self,
-        parent_chunk_size: int = 500,
-        parent_chunk_overlap: int = 80
-    ) -> List[Document]:
+    def load_and_split_documents(self, parent_chunk_size: int = 500, parent_chunk_overlap: int = 80) -> List[Document]:
         docs = load_documents_from_folder(self.document_folder)
 
         splitter = RecursiveCharacterTextSplitter(
@@ -73,12 +68,10 @@ class KnowledgeBuilder:
 
         final_docs = []
         for doc in split_docs:
-            doc_id = str(uuid.uuid4())
             metadata = doc.metadata or {}
-            metadata["doc_id"] = doc_id
+            metadata["doc_id"] = str(uuid.uuid4())
             doc.metadata = metadata
             final_docs.append(doc)
-
         return final_docs
 
     def write_parent_cache(self, docs: List[Document]):
@@ -96,12 +89,7 @@ class KnowledgeBuilder:
         store.add_documents(docs)
         store.save()
 
-    def build_child_collection(
-        self,
-        docs: List[Document],
-        child_chunk_size: int = 220,
-        child_chunk_overlap: int = 50
-    ):
+    def build_child_collection(self, docs: List[Document], child_chunk_size: int = 220, child_chunk_overlap: int = 50):
         splitter = RecursiveCharacterTextSplitter(
             chunk_size=child_chunk_size,
             chunk_overlap=child_chunk_overlap,
@@ -121,14 +109,8 @@ class KnowledgeBuilder:
 
     def summarize_one_doc(self, text: str) -> str:
         messages = [
-            {
-                "role": "system",
-                "content": "你是一个文档摘要助手，请把输入内容压缩成不超过100字的摘要，保留关键信息。",
-            },
-            {
-                "role": "user",
-                "content": text[:3000],
-            },
+            {"role": "system", "content": "你是一个文档摘要助手，请把输入内容总结成不超过100字。"},
+            {"role": "user", "content": text[:3000]},
         ]
         try:
             return self.llm.chat(messages, temperature=0.1, max_tokens=200).strip()
@@ -140,45 +122,32 @@ class KnowledgeBuilder:
         summary_docs = []
         for doc in docs:
             summary_text = self.summarize_one_doc(doc.page_content)
-            summary_docs.append(
-                Document(
-                    page_content=summary_text,
-                    metadata=dict(doc.metadata),
-                )
-            )
+            summary_docs.append(Document(page_content=summary_text, metadata=dict(doc.metadata)))
 
         store = SimpleVectorStore(self.embedding_model, settings.summary_collection)
         store.add_documents(summary_docs)
         store.save()
 
     def build_all(self, with_summary: bool = True):
-        print(f"[INFO] Loading documents from: {self.document_folder}")
         docs = self.load_and_split_documents()
         print(f"[INFO] Total parent chunks: {len(docs)}")
-
-        print(f"[INFO] Writing parent cache to: {self.parent_cache_path}")
         self.write_parent_cache(docs)
-
-        print(f"[INFO] Building parent collection...")
         self.build_parent_collection(docs)
-
-        print(f"[INFO] Building child collection...")
         self.build_child_collection(docs)
 
         if with_summary:
-            print(f"[INFO] Building summary collection...")
             self.build_summary_collection(docs)
 
-        print("[DONE] All collections built successfully!")
+        print("[DONE] Build completed.")
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Build knowledge base from documents.")
-    parser.add_argument("--doc_folder", type=str, required=True, help="Path to document folder.")
-    parser.add_argument("--with_summary", action="store_true", help="Whether to build summary collection.")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--doc_folder", type=str, required=True, help="文档目录")
+    parser.add_argument("--with_summary", action="store_true", help="是否构建 summary 索引")
     args = parser.parse_args()
 
-    builder = KnowledgeBuilder(document_folder=args.doc_folder)
+    builder = KnowledgeBuilder(args.doc_folder)
     builder.build_all(with_summary=args.with_summary)
 
 

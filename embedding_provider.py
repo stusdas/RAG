@@ -23,6 +23,8 @@ class LocalSentenceTransformerEmbedding(BaseEmbeddingProvider):
         self.model = SentenceTransformer(model_name)
 
     def embed_documents(self, texts: List[str]) -> List[List[float]]:
+        if not texts:
+            return []
         vectors = self.model.encode(
             texts,
             normalize_embeddings=True,
@@ -47,17 +49,11 @@ class OpenAICompatibleEmbeddingProvider(BaseEmbeddingProvider):
     def embed_documents(self, texts: List[str]) -> List[List[float]]:
         if not texts:
             return []
-        response = self.client.embeddings.create(
-            model=self.model,
-            input=texts,
-        )
-        return [item.embedding for item in response.data]
+        response = self.client.embeddings.create(model=self.model, input=texts)
+        return [x.embedding for x in response.data]
 
     def embed_query(self, text: str) -> List[float]:
-        response = self.client.embeddings.create(
-            model=self.model,
-            input=[text],
-        )
+        response = self.client.embeddings.create(model=self.model, input=[text])
         return response.data[0].embedding
 
 
@@ -69,7 +65,7 @@ def get_embedding_provider() -> BaseEmbeddingProvider:
 
     if provider == "openai_compatible":
         if not settings.embedding_api_key or not settings.embedding_base_url:
-            raise ValueError("使用 openai_compatible embedding 时，必须配置 EMBEDDING_API_KEY 和 EMBEDDING_BASE_URL")
+            raise ValueError("缺少 EMBEDDING_API_KEY 或 EMBEDDING_BASE_URL")
         return OpenAICompatibleEmbeddingProvider(
             api_key=settings.embedding_api_key,
             base_url=settings.embedding_base_url,
