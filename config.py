@@ -21,8 +21,15 @@ class Settings:
     embedding_base_url: str = os.getenv("EMBEDDING_BASE_URL", "")
     embedding_model: str = os.getenv("EMBEDDING_MODEL", "text-embedding-3-small")
 
-    milvus_host: str = os.getenv("MILVUS_HOST", "127.0.0.1")
-    milvus_port: str = os.getenv("MILVUS_PORT", "19530")
+    rerank_provider: str = os.getenv("RERANK_PROVIDER", "local_cross_encoder")
+    rerank_model_name: str = os.getenv("RERANK_MODEL_NAME", "BAAI/bge-reranker-base")
+    rerank_top_k: int = int(os.getenv("RERANK_TOP_K", "5"))
+
+    enable_query_rewrite: bool = os.getenv("ENABLE_QUERY_REWRITE", "true").lower() == "true"
+    query_rewrite_num: int = int(os.getenv("QUERY_REWRITE_NUM", "3"))
+
+    retrieval_top_k: int = int(os.getenv("RETRIEVAL_TOP_K", "8"))
+    fused_top_k: int = int(os.getenv("FUSED_TOP_K", "12"))
 
     cache_dir: str = os.getenv("CACHE_DIR", "cache")
     parent_collection: str = os.getenv("PARENT_COLLECTION", "parent_chunk")
@@ -31,10 +38,3 @@ class Settings:
 
 
 settings = Settings()
-
-
-def get_milvus_connection_args():
-    return {
-        "host": settings.milvus_host,
-        "port": settings.milvus_port,
-    }

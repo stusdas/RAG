@@ -41,17 +41,28 @@ class LLMProvider(ABC):
 
 class OpenAICompatibleProvider(LLMProvider):
     def __init__(self, api_key: str, base_url: str, model: str):
-        self.client = OpenAI(api_key=api_key, base_url=base_url)
+        # 防止含有中文的默认 api_key 导致 httpx 发送请求前发生 ascii 编码崩溃
+        safe_api_key = api_key.strip()
+        if not safe_api_key:
+            safe_api_key = "sk-dummy"
+        else:
+            safe_api_key = safe_api_key.encode('ascii', errors='ignore').decode('ascii').strip()
+            if not safe_api_key:
+                safe_api_key = "sk-dummy"
+        self.client = OpenAI(api_key=safe_api_key, base_url=base_url)
         self.model = model
 
     def chat(self, messages: List[Dict[str, str]], temperature: float = 0.1, max_tokens: int = 1024) -> str:
-        response = self.client.chat.completions.create(
-            model=self.model,
-            messages=messages,
-            temperature=temperature,
-            max_tokens=max_tokens,
-        )
-        return response.choices[0].message.content or ""
+        try:
+            response = self.client.chat.completions.create(
+                model=self.model,
+                messages=messages,
+                temperature=temperature,
+                max_tokens=max_tokens,
+            )
+            return response.choices[0].message.content or ""
+        except Exception as e:
+            return f"[提示] LLM 调用失败（请检查 .env 中的 API_KEY 是否已配置正确）：{e}"
 
     def stream_chat(
         self,

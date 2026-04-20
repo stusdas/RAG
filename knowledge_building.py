@@ -8,30 +8,13 @@ import argparse
 import numpy as np
 from typing import List
 
-from langchain.schema import Document
-from langchain.text_splitter import RecursiveCharacterTextSplitter
-from langchain_community.embeddings import HuggingFaceEmbeddings
+from langchain_core.documents import Document
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 from config import settings
 from document_loader import load_documents_from_folder
 from llm_provider import get_llm_provider
-
-
-def get_embedding_model():
-    provider = settings.embedding_provider.lower().strip()
-
-    if provider == "local_bge":
-        return HuggingFaceEmbeddings(
-            model_name=settings.embedding_model_name,
-            model_kwargs={"device": "cpu"},
-            encode_kwargs={"normalize_embeddings": True},
-        )
-
-    return HuggingFaceEmbeddings(
-        model_name=settings.embedding_model_name,
-        model_kwargs={"device": "cpu"},
-        encode_kwargs={"normalize_embeddings": True},
-    )
+from embedding_provider import get_embedding_provider
 
 
 class SimpleVectorStore:
@@ -49,43 +32,26 @@ class SimpleVectorStore:
         self.documents.extend(docs)
         print(f"[OK] Added {len(docs)} documents to {self.collection_name}")
 
-    def similarity_search(self, query: str, k: int = 5) -> List[Document]:
-        if not self.vectors:
-            return []
-        query_vector = self.embedding_model.embed_query(query)
-        vectors_np = np.array(self.vectors)
-        query_np = np.array(query_vector)
-        similarities = np.dot(vectors_np, query_np)
-        top_k_indices = np.argsort(similarities)[-k:][::-1]
-        return [self.documents[i] for i in top_k_indices]
-
     def save(self):
         os.makedirs(settings.cache_dir, exist_ok=True)
         vectors_np = np.array(self.vectors)
         np.savez(self.save_path, vectors=vectors_np)
+
         docs_path = self.save_path.replace(".npz", ".json")
         with open(docs_path, "w", encoding="utf-8") as f:
-            json.dump([{"page_content": doc.page_content, "metadata": doc.metadata} for doc in self.documents], f, ensure_ascii=False, indent=2)
+            json.dump(
+                [{"page_content": doc.page_content, "metadata": doc.metadata} for doc in self.documents],
+                f,
+                ensure_ascii=False,
+                indent=2
+            )
         print(f"[OK] Saved {self.collection_name} to {self.save_path}")
-
-    def load(self):
-        if os.path.exists(self.save_path):
-            data = np.load(self.save_path)
-            self.vectors = data["vectors"].tolist()
-            docs_path = self.save_path.replace(".npz", ".json")
-            if os.path.exists(docs_path):
-                with open(docs_path, "r", encoding="utf-8") as f:
-                    docs_data = json.load(f)
-                    self.documents = [Document(page_content=d["page_content"], metadata=d["metadata"]) for d in docs_data]
-                print(f"[OK] Loaded {len(self.documents)} documents from {self.collection_name}")
-                return True
-        return False
 
 
 class KnowledgeBuilder:
     def __init__(self, document_folder: str):
         self.document_folder = document_folder
-        self.embedding_model = get_embedding_model()
+        self.embedding_model = get_embedding_provider()
         self.llm = get_llm_provider()
 
         os.makedirs(settings.cache_dir, exist_ok=True)
@@ -203,13 +169,13 @@ class KnowledgeBuilder:
             print(f"[INFO] Building summary collection...")
             self.build_summary_collection(docs)
 
-        print(f"[DONE] All collections built successfully!")
+        print("[DONE] All collections built successfully!")
 
 
 def main():
     parser = argparse.ArgumentParser(description="Build knowledge base from documents.")
     parser.add_argument("--doc_folder", type=str, required=True, help="Path to document folder.")
-    parser.add_argument("--with_summary", action="store_true", default=True, help="Whether to build summary collection.")
+    parser.add_argument("--with_summary", action="store_true", help="Whether to build summary collection.")
     args = parser.parse_args()
 
     builder = KnowledgeBuilder(document_folder=args.doc_folder)

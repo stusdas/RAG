@@ -52,29 +52,6 @@ def reciprocal_rank_fusion(rank_lists: List[List[str]], k: int = 60) -> List[str
     return [doc_id for doc_id, _ in sorted_items]
 
 
-def simple_rerank(query: str, docs: List[Dict], top_k: int = 5) -> List[Dict]:
-    query_tokens = set(tokenize(query))
-    scored = []
-
-    for doc in docs:
-        text = doc.get("page_content", "")
-        doc_tokens = set(tokenize(text))
-        overlap = len(query_tokens & doc_tokens)
-
-        source_file = str(doc.get("metadata", {}).get("source_file", ""))
-        source_bonus = 0
-        if any(tok in source_file.lower() for tok in query_tokens):
-            source_bonus += 2
-
-        exact_bonus = 1 if query.lower() in text.lower() else 0
-        score = overlap * 2 + source_bonus + exact_bonus
-
-        scored.append((doc, score))
-
-    scored.sort(key=lambda x: x[1], reverse=True)
-    return [doc for doc, _ in scored[:top_k]]
-
-
 def format_citation(doc: Dict, index: int) -> str:
     metadata = doc.get("metadata", {})
     source_file = metadata.get("source_file", "unknown")
@@ -96,3 +73,28 @@ def parse_source_filter_from_query(query: str) -> str:
         if m:
             return m.group(1).strip()
     return ""
+
+
+def estimate_confidence(docs: List[Dict]) -> Dict:
+    if not docs:
+        return {
+            "score": 0.0,
+            "level": "low",
+            "reason": "没有检索到证据",
+        }
+
+    rerank_scores = [float(doc.get("_rerank_score", 0.0)) for doc in docs]
+    avg_score = sum(rerank_scores) / len(rerank_scores) if rerank_scores else 0.0
+
+    if avg_score >= 1.5:
+        level = "high"
+    elif avg_score >= 0.5:
+        level = "medium"
+    else:
+        level = "low"
+
+    return {
+        "score": round(avg_score, 4),
+        "level": level,
+        "reason": f"基于前{len(docs)}条证据的平均重排分数估计",
+    }
