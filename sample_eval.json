@@ -1,0 +1,10 @@
+[
+  {
+    "question": "国奖申请需要满足什么条件？",
+    "expected_sources": ["学生手册", "奖学金"]
+  },
+  {
+    "question": "挂科之后还可以评奖吗？",
+    "expected_sources": ["学生手册", "奖学金"]
+  }
+]
