@@ -1,4 +1,4 @@
-# DocumentQA_RAG
+# 校知答 - 基于多路检索与证据约束的高校校务 RAG 问答系统
 
 ## Environment Setup
 ### Install Milvus
