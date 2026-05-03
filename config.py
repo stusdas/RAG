@@ -31,6 +31,15 @@ class Settings:
     retrieval_top_k: int = int(os.getenv("RETRIEVAL_TOP_K", "8"))
     fused_top_k: int = int(os.getenv("FUSED_TOP_K", "12"))
 
+    official_source_keywords: list[str] = tuple(
+        s.strip() for s in os.getenv(
+            "OFFICIAL_SOURCE_KEYWORDS",
+            "学生手册,培养方案,教务,奖学金,管理办法"
+        ).split(",") if s.strip()
+    )
+
+    max_turns_memory: int = int(os.getenv("MAX_TURNS_MEMORY", "6"))
+
     cache_dir: str = os.getenv("CACHE_DIR", "cache")
     parent_collection: str = os.getenv("PARENT_COLLECTION", "parent_chunk")
     child_collection: str = os.getenv("CHILD_COLLECTION", "child_chunk")

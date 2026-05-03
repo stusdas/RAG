@@ -1,10 +1,14 @@
 [
   {
     "question": "国奖申请需要满足什么条件？",
+    "expected_sources": ["奖学金", "学生手册"]
+  },
+  {
+    "question": "挂科之后还能评奖吗？",
     "expected_sources": ["学生手册", "奖学金"]
   },
   {
-    "question": "挂科之后还可以评奖吗？",
-    "expected_sources": ["学生手册", "奖学金"]
+    "question": "转专业后原课程要不要重修？",
+    "expected_sources": ["培养方案", "转专业"]
   }
 ]

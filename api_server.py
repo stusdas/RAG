@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from pydantic import BaseModel
 from knowledge_retrieval import AdvancedRAGPipeline
 
-app = FastAPI(title="DocumentQA RAG API", version="1.0.0")
+app = FastAPI(title="DocumentQA RAG API", version="2.0.0")
 pipeline = AdvancedRAGPipeline()
 
 
@@ -20,5 +20,4 @@ def health():
 
 @app.post("/chat")
 def chat(req: QueryRequest):
-    result = pipeline.answer(req.query, stream=False)
-    return result
+    return pipeline.ask(req.query)

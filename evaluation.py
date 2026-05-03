@@ -15,16 +15,17 @@ def evaluate(eval_file: str):
     total = len(samples)
     hit_count = 0
     high_conf_count = 0
-
+    refuse_count = 0
     results = []
 
     for idx, sample in enumerate(samples, start=1):
         question = sample["question"]
         expected_sources = sample.get("expected_sources", [])
 
-        result = pipeline.answer(question, stream=False)
+        result = pipeline.ask(question)
         docs = result["docs"]
         confidence = result["confidence"]
+        refused = result["refused"]
 
         source_names = [str(doc.get("metadata", {}).get("source_file", "")) for doc in docs]
 
@@ -39,23 +40,27 @@ def evaluate(eval_file: str):
 
         if hit:
             hit_count += 1
-        if confidence["level"] == "high":
+        if confidence["level"] == "高可信":
             high_conf_count += 1
+        if refused:
+            refuse_count += 1
 
         results.append({
             "question": question,
             "hit": hit,
             "confidence": confidence,
+            "refused": refused,
             "top_sources": source_names[:3],
-            "answer_preview": result["answer"][:150]
+            "answer_preview": result["answer"][:200],
         })
 
-        print(f"[{idx}/{total}] hit={hit} confidence={confidence['level']} question={question}")
+        print(f"[{idx}/{total}] hit={hit} conf={confidence['level']} refused={refused} q={question}")
 
     metrics = {
         "total": total,
         "retrieval_hit_rate": round(hit_count / total, 4) if total else 0.0,
         "high_confidence_rate": round(high_conf_count / total, 4) if total else 0.0,
+        "refusal_rate": round(refuse_count / total, 4) if total else 0.0,
         "details": results,
     }
 
@@ -68,7 +73,7 @@ def evaluate(eval_file: str):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--eval_file", type=str, required=True, help="评测集 json 文件")
+    parser.add_argument("--eval_file", type=str, required=True, help="评测集 JSON 文件")
     args = parser.parse_args()
     evaluate(args.eval_file)
 
