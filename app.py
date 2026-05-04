@@ -312,15 +312,6 @@ def render_experiment_results():
         )
         return
 
-    if eval_result:
-        st.markdown("### 当前评测结果")
-        c1, c2, c3 = st.columns(3)
-        with c1:
-            st.metric("Retrieval Hit Rate", eval_result.get("retrieval_hit_rate", 0))
-        with c2:
-            st.metric("High Confidence Rate", eval_result.get("high_confidence_rate", 0))
-        with c3:
-            st.metric("Refusal Rate", eval_result.get("refusal_rate", 0))
 
     if ablation_result:
         st.markdown("### 消融实验对比")
@@ -354,9 +345,7 @@ st.caption("基于多路检索与证据约束的高校校务 RAG 问答系统")
 st.markdown("""
 <div style="background-color: #f0f7ff; padding: 15px; border-radius: 10px; border-left: 5px solid #2563eb; margin-bottom: 20px;">
     <strong>系统特性：</strong>
-    <span style="margin-left: 10px;">🔍 <strong>多路检索：</strong> 结合向量、BM25与摘要召回</span>
-    <span style="margin-left: 10px;">🛡️ <strong>证据约束：</strong> 自动评分、冲突检测与拒答机制</span>
-    <span style="margin-left: 10px;">🧠 <strong>校务大脑：</strong> 深度理解高校场景意图</span>
+    <span style="margin-left: 10px;"><strong>多路检索 + 查询改写 + 重排序机制 + 证据约束</strong> </span>
 </div>
 """, unsafe_allow_html=True)
 
@@ -364,22 +353,16 @@ st.markdown("""
 # 侧边栏
 # =========================
 with st.sidebar:
-    st.header("演示建议")
-    st.write("优先演示这 6 个点：")
-    st.write("1. 查询改写前后")
-    st.write("2. 检索命中文档")
-    st.write("3. 可信度等级")
-    st.write("4. 拒答案例")
-    st.write("5. 多轮记忆")
-    st.write("6. 对照实验结果图")
 
     st.divider()
     st.subheader("推荐问题")
     samples = [
-        "国奖申请需要满足什么条件？",
-        "那申请时间呢？",
-        "挂科会影响这个吗？",
+        "在线考试与线下考试纪律要求",
+        "学生对课程成绩有异议",
+        "全国计算机等级考试",
         "你能不能跟我说说你是干嘛的？",
+        
+        
     ]
     for s in samples:
         if st.button(s, key=f"sample_{s}"):
